@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Owner Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root { --night:#0d0b24; --gold:#f4c95d; --rose:#ff6b9a; --violet:#7c5cff; --line:rgba(255,255,255,.14); --card:rgba(255,255,255,.07); }
+        * { box-sizing: border-box; margin: 0; }
+        body { font-family: "Bricolage Grotesque", system-ui, sans-serif; background: var(--night); color: #fff; min-height: 100vh; padding: 24px 16px 60px; }
+        body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: radial-gradient(circle at 15% 10%, rgba(124,92,255,.35), transparent 45%), radial-gradient(circle at 90% 85%, rgba(255,107,154,.28), transparent 45%); }
+        .wrap { max-width: 900px; margin: 0 auto; }
+        header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 22px; }
+        h1 { font-size: 1.6rem; font-weight: 800; letter-spacing: -0.02em; }
+        h1 small { display: block; font-size: .85rem; font-weight: 400; opacity: .65; margin-top: 2px; }
+        a.back { color: var(--gold); font-size: .9rem; text-decoration: none; border-bottom: 1px solid rgba(244,201,93,.4); }
+
+        .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 24px; }
+        .stat { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
+        .stat b { display: block; font-size: 1.6rem; font-weight: 800; color: var(--gold); }
+        .stat span { font-size: .8rem; opacity: .7; }
+
+        h2 { font-size: 1.1rem; margin: 28px 0 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+        .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+        .tab, .btn { border: 1px solid var(--line); background: var(--card); color: #fff; border-radius: 999px; padding: 7px 14px; font: inherit; font-size: .84rem; cursor: pointer; }
+        .tab.on { background: var(--gold); color: #1d1230; border-color: var(--gold); font-weight: 700; }
+        .btn.gold { border-color: var(--gold); color: var(--gold); }
+        .btn.danger { border-color: rgba(255,107,154,.6); color: var(--rose); }
+        button:focus-visible, select:focus-visible, a:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+        .order { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px; margin-bottom: 12px; }
+        .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
+        .oid { font-weight: 800; font-size: 1.05rem; }
+        .otime { font-size: .78rem; opacity: .6; margin-top: 2px; }
+        .badge { font-size: .74rem; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,.12); }
+        .badge.New { background: var(--rose); color: #1d1230; }
+        .badge.Preparing { background: var(--gold); color: #1d1230; }
+        .badge.Ready { background: #5be38a; color: #0d2a17; }
+        .badge.Completed { background: rgba(255,255,255,.2); }
+        .badge.Cancelled { background: rgba(255,255,255,.08); text-decoration: line-through; opacity: .7; }
+        .who { margin: 12px 0 8px; font-size: .92rem; line-height: 1.6; }
+        .who a { color: var(--gold); text-decoration: none; }
+        .items { font-size: .88rem; border-top: 1px solid var(--line); padding-top: 10px; }
+        .items div { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; }
+        .items .tot { font-weight: 800; border-top: 1px dashed var(--line); margin-top: 6px; padding-top: 8px; }
+        .actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; align-items: center; }
+        select { background: rgba(0,0,0,.35); color: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; font: inherit; font-size: .85rem; }
+
+        .empty { text-align: center; opacity: .6; padding: 30px 10px; border: 1px dashed var(--line); border-radius: 16px; }
+        .missed li { list-style: none; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; margin-bottom: 8px; font-size: .9rem; display: flex; justify-content: space-between; gap: 10px; }
+        .missed li small { opacity: .55; white-space: nowrap; }
+        .note { font-size: .8rem; opacity: .6; margin-top: 30px; line-height: 1.6; }
+    </style>
+</head>
+<body>
+<div class="wrap">
+
+    <header>
+        <h1><span id="biz">Owner Dashboard</span><small>Orders and customer questions</small></h1>
+        <a class="back" href="index.html">← Back to chatbot</a>
+    </header>
+
+    <section class="stats" id="stats"></section>
+
+    <h2>Orders
+        <span>
+      <button class="btn gold" id="csvBtn" type="button">Download CSV</button>
+      <button class="btn danger" id="clearOrders" type="button">Delete all</button>
+    </span>
+    </h2>
+    <div class="tabs" id="tabs"></div>
+    <div id="orders"></div>
+
+    <h2>Questions the bot didn’t understand
+        <button class="btn danger" id="clearMissed" type="button">Clear</button>
+    </h2>
+    <ul class="missed" id="missed"></ul>
+
+    <p class="note">This demo saves data in this browser only. Open the dashboard in the same browser (and the same address) where you tested the chatbot. A real client version needs a backend database, which is a great upgrade to offer.</p>
+</div>
+
+<script src="config.js"></script>
+<script>
+    (function () {
+        "use strict";
+
+        const KEY_ORDERS = "sc_orders_v1";
+        const KEY_MISSED = "sc_missed_v1";
+        const STATUSES = ["New", "Preparing", "Ready", "Completed", "Cancelled"];
+        const cur = CONFIG.business.currency;
+        let filter = "All";
+
+        const $ = id => document.getElementById(id);
+        function el(tag, cls, text) {
+            const e = document.createElement(tag);
+            if (cls) e.className = cls;
+            if (text !== undefined) e.textContent = text;   // textContent keeps customer text safe
+            return e;
+        }
+        function load(key) {
+            try { return JSON.parse(localStorage.getItem(key)) || []; } catch (e) { return []; }
+        }
+        function save(key, val) {
+            try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+        }
+        function money(n) { return cur + (n % 1 ? n.toFixed(2) : n); }
+        function when(ts) {
+            return new Date(ts).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+        }
+
+        // ---------- Stats ----------
+        function renderStats(orders) {
+            const live = orders.filter(o => o.status !== "Cancelled");
+            const revenue = live.reduce((s, o) => s + o.total, 0);
+            const data = [
+                [orders.length, "Total orders"],
+                [orders.filter(o => o.status === "New").length, "New orders"],
+                [money(revenue), "Revenue"],
+                [live.length ? money(revenue / live.length) : money(0), "Average order"]
+            ];
+            const box = $("stats");
+            box.innerHTML = "";
+            data.forEach(d => {
+                const s = el("div", "stat");
+                s.appendChild(el("b", null, String(d[0])));
+                s.appendChild(el("span", null, d[1]));
+                box.appendChild(s);
+            });
+        }
+
+        // ---------- Tabs ----------
+        function renderTabs(orders) {
+            const box = $("tabs");
+            box.innerHTML = "";
+            ["All"].concat(STATUSES).forEach(name => {
+                const count = name === "All" ? orders.length : orders.filter(o => o.status === name).length;
+                const b = el("button", "tab" + (filter === name ? " on" : ""), name + " (" + count + ")");
+                b.type = "button";
+                b.onclick = function () { filter = name; render(); };
+                box.appendChild(b);
+            });
+        }
+
+        // ---------- Orders ----------
+        function renderOrders(orders) {
+            const box = $("orders");
+            box.innerHTML = "";
+            const list = orders.filter(o => filter === "All" || o.status === filter).slice().reverse();
+
+            if (!list.length) {
+                box.appendChild(el("div", "empty", "No orders here yet. Place a test order in the chatbot!"));
+                return;
+            }
+
+            list.forEach(o => {
+                const card = el("div", "order");
+
+                const top = el("div", "top");
+                const left = el("div");
+                left.appendChild(el("div", "oid", o.id));
+                left.appendChild(el("div", "otime", when(o.time)));
+                top.appendChild(left);
+                top.appendChild(el("span", "badge " + o.status, o.status));
+                card.appendChild(top);
+
+                const who = el("div", "who");
+                who.appendChild(el("div", null, "👤 " + o.name));
+                const tel = el("a", null, "📞 " + o.phone);
+                tel.href = "tel:" + String(o.phone).replace(/[^\d+]/g, "");
+                who.appendChild(tel);
+                who.appendChild(el("div", null, o.type === "delivery" ? "🚚 Delivery: " + o.address : "🛍️ Pickup"));
+                card.appendChild(who);
+
+                const items = el("div", "items");
+                o.items.forEach(i => {
+                    const row = el("div");
+                    row.appendChild(el("span", null, i.emoji + " " + i.qty + " × " + i.name));
+                    row.appendChild(el("span", null, money(i.price * i.qty)));
+                    items.appendChild(row);
+                });
+                if (o.type === "delivery") {
+                    const row = el("div");
+                    row.appendChild(el("span", null, "Delivery"));
+                    row.appendChild(el("span", null, o.fee ? money(o.fee) : "Free"));
+                    items.appendChild(row);
+                }
+                const tot = el("div", "tot");
+                tot.appendChild(el("span", null, "Total"));
+                tot.appendChild(el("span", null, money(o.total)));
+                items.appendChild(tot);
+                card.appendChild(items);
+
+                const actions = el("div", "actions");
+                const sel = el("select");
+                sel.setAttribute("aria-label", "Order status");
+                STATUSES.forEach(s => {
+                    const opt = el("option", null, s);
+                    opt.value = s;
+                    if (s === o.status) opt.selected = true;
+                    sel.appendChild(opt);
+                });
+                sel.onchange = function () { updateStatus(o.id, sel.value); };
+                actions.appendChild(sel);
+
+                const del = el("button", "btn danger", "Delete");
+                del.type = "button";
+                del.onclick = function () {
+                    if (confirm("Delete order " + o.id + "?")) removeOrder(o.id);
+                };
+                actions.appendChild(del);
+                card.appendChild(actions);
+
+                box.appendChild(card);
+            });
+        }
+
+        // ---------- Changes (always re-read storage first) ----------
+        function updateStatus(id, status) {
+            const orders = load(KEY_ORDERS);
+            const o = orders.find(x => x.id === id);
+            if (o) { o.status = status; save(KEY_ORDERS, orders); }
+            render();
+        }
+        function removeOrder(id) {
+            save(KEY_ORDERS, load(KEY_ORDERS).filter(x => x.id !== id));
+            render();
+        }
+
+        // ---------- Missed questions ----------
+        function renderMissed() {
+            const box = $("missed");
+            box.innerHTML = "";
+            const list = load(KEY_MISSED).slice().reverse();
+            if (!list.length) {
+                const li = el("li", null, "Nothing here. The bot understood everything so far. 🎉");
+                box.appendChild(li);
+                return;
+            }
+            list.forEach(m => {
+                const li = el("li");
+                li.appendChild(el("span", null, "“" + m.text + "”"));
+                li.appendChild(el("small", null, when(m.time)));
+                box.appendChild(li);
+            });
+        }
+
+        // ---------- CSV export ----------
+        function csvCell(v) {
+            let s = String(v);
+            if (/^[=+\-@]/.test(s)) s = "'" + s;            // stops spreadsheet formula tricks
+            return '"' + s.replace(/"/g, '""') + '"';
+        }
+        function downloadCsv() {
+            const orders = load(KEY_ORDERS);
+            if (!orders.length) { alert("No orders to export yet."); return; }
+            const rows = [["Order", "Date", "Name", "Phone", "Type", "Address", "Items", "Total", "Status"]];
+            orders.forEach(o => {
+                rows.push([
+                    o.id, new Date(o.time).toLocaleString(), o.name, o.phone, o.type, o.address || "",
+                    o.items.map(i => i.qty + " x " + i.name).join("; "), o.total, o.status
+                ]);
+            });
+            const csv = rows.map(r => r.map(csvCell).join(",")).join("\n");
+            const blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" });
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(blob);
+            a.download = "orders.csv";
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+        }
+
+        // ---------- Buttons ----------
+        $("csvBtn").onclick = downloadCsv;
+        $("clearOrders").onclick = function () {
+            if (confirm("Delete ALL orders? This cannot be undone.")) { save(KEY_ORDERS, []); render(); }
+        };
+        $("clearMissed").onclick = function () { save(KEY_MISSED, []); render(); };
+
+        // ---------- Draw everything ----------
+        function render() {
+            const orders = load(KEY_ORDERS);
+            renderStats(orders);
+            renderTabs(orders);
+            renderOrders(orders);
+            renderMissed();
+        }
+
+        $("biz").textContent = CONFIG.business.name + " · Dashboard";
+        document.title = CONFIG.business.name + " · Dashboard";
+        render();
+
+        // Updates live when a new order arrives in another tab
+        window.addEventListener("storage", render);
+    })();
+</script>
+</body>
+</html>

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Smart Chatbot</title>
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="bg" aria-hidden="true">
+    <span class="blob b1"></span>
+    <span class="blob b2"></span>
+    <span class="blob b3"></span>
+</div>
+
+<main class="site">
+    <h1 id="siteTitle"></h1>
+    <p id="siteText"></p>
+    <a class="admin-link" href="admin.html">Owner dashboard</a>
+</main>
+
+<button id="launcher" aria-label="Open chat">💬</button>
+
+<section id="chat" class="open" aria-label="Chat assistant">
+    <div class="head">
+        <div class="avatar">🥐</div>
+        <div>
+            <b id="botName"></b>
+            <small><span class="dot"></span>Online now</small>
+        </div>
+        <button class="icon-btn" id="clearBtn" aria-label="Start new chat" title="New chat">↺</button>
+        <button class="icon-btn" id="closeBtn" aria-label="Close chat">×</button>
+    </div>
+
+    <div id="messages" aria-live="polite"></div>
+    <div class="chips" id="chips"></div>
+
+    <form id="form" autocomplete="off">
+        <button class="mic" id="micBtn" type="button" aria-label="Speak your message">🎤</button>
+        <input id="input" type="text" placeholder="Type your message…" aria-label="Message">
+        <button class="send" id="sendBtn" type="submit" aria-label="Send">➤</button>
+    </form>
+</section>
+
+<script src="config.js"></script>
+<script src="engine.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
